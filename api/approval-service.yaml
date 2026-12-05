@@ -1,0 +1,116 @@
+openapi: 3.1.0
+info:
+  title: approval-service
+  version: 1.0.0
+  description: Согласование расписания руководителем
+paths:
+  /api/v1/approvals:
+    post:
+      tags: [public]
+      summary: Отправить расписание на утверждение
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateApprovalRequest' }
+      responses:
+        '201':
+          description: Заявка создана
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Approval' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/approvals/{id}/approve:
+    post:
+      tags: [public]
+      summary: Утвердить расписание
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment: { type: string }
+      responses:
+        '200':
+          description: Утверждено
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Approval' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/approvals/{id}/reject:
+    post:
+      tags: [public]
+      summary: Отклонить расписание
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [comment]
+              properties:
+                comment: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Отклонено
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Approval' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  responses:
+    BadRequest:
+      description: Некорректный запрос
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Не найдено
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    CreateApprovalRequest:
+      type: object
+      required: [schedulePeriodFrom, schedulePeriodTo]
+      properties:
+        schedulePeriodFrom: { type: string, format: date }
+        schedulePeriodTo: { type: string, format: date }
+        requestedBy: { type: string }
+    Approval:
+      type: object
+      required: [id, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [PENDING, APPROVED, REJECTED]
+        comment: { type: string }
+        createdAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time }
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }

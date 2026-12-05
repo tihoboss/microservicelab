@@ -1,0 +1,167 @@
+openapi: 3.1.0
+info:
+  title: artist-service
+  version: 1.0.0
+  description: Справочник музыкальных групп, участников и менеджеров
+paths:
+  /api/v1/groups:
+    get:
+      tags: [public]
+      summary: Список музыкальных групп
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, default: 0, minimum: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, default: 20, maximum: 100 }
+        - in: query
+          name: status
+          schema: { type: string, enum: [ACTIVE, PAUSED, DISBANDED] }
+      responses:
+        '200':
+          description: Список групп
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GroupPage' }
+    post:
+      tags: [public]
+      summary: Создать музыкальную группу
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateGroupRequest' }
+      responses:
+        '201':
+          description: Группа создана
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Group' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/groups/{id}:
+    get:
+      tags: [public]
+      summary: Получить группу по ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Группа
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Group' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/groups/{id}/members:
+    get:
+      tags: [public]
+      summary: Участники группы
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Список участников
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Member' }
+  /internal/v1/groups/{id}/status:
+    get:
+      tags: [internal]
+      summary: Статус группы (для других сервисов)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Статус группы
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  groupId: { type: integer }
+                  status: { type: string, enum: [ACTIVE, PAUSED, DISBANDED] }
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  responses:
+    BadRequest:
+      description: Некорректный запрос
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Не найдено
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Конфликт
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    CreateGroupRequest:
+      type: object
+      required: [name, debutDate, genre, managerId]
+      properties:
+        name: { type: string, maxLength: 100 }
+        debutDate: { type: string, format: date }
+        genre: { type: string, maxLength: 50 }
+        managerId: { type: integer }
+        status: { type: string, enum: [ACTIVE, PAUSED, DISBANDED], default: ACTIVE }
+    Group:
+      type: object
+      required: [id, name, status, memberCount, managerId]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        debutDate: { type: string, format: date }
+        genre: { type: string }
+        status: { type: string, enum: [ACTIVE, PAUSED, DISBANDED] }
+        memberCount: { type: integer, minimum: 1 }
+        managerId: { type: integer }
+    Member:
+      type: object
+      required: [id, stageName, role, groupId]
+      properties:
+        id: { type: integer }
+        stageName: { type: string }
+        role: { type: string }
+        birthDate: { type: string, format: date }
+        groupId: { type: integer }
+    GroupPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/Group' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer }
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }

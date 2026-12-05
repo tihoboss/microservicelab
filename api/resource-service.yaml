@@ -1,0 +1,159 @@
+openapi: 3.1.0
+info:
+  title: resource-service
+  version: 1.0.0
+  description: Справочник концертных площадок и концертно-постановочных групп
+paths:
+  /api/v1/venues:
+    get:
+      tags: [public]
+      summary: Список площадок
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, default: 20, maximum: 100 }
+        - in: query
+          name: city
+          schema: { type: string }
+      responses:
+        '200':
+          description: Список площадок
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VenuePage' }
+    post:
+      tags: [public]
+      summary: Создать площадку
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateVenueRequest' }
+      responses:
+        '201':
+          description: Площадка создана
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Venue' }
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/teams:
+    get:
+      tags: [public]
+      summary: Список концертно-постановочных групп
+      parameters:
+        - in: query
+          name: type
+          schema: { type: string, enum: [TECH, LIGHT, SECURITY, STAGE] }
+      responses:
+        '200':
+          description: Список команд
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Team' }
+  /internal/v1/venues/{id}:
+    get:
+      tags: [internal]
+      summary: Данные площадки (для других сервисов)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Площадка
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Venue' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal/v1/teams/{id}:
+    get:
+      tags: [internal]
+      summary: Данные команды (для других сервисов)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Команда
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Team' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  responses:
+    NotFound:
+      description: Не найдено
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Конфликт
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    CreateVenueRequest:
+      type: object
+      required: [name, city, capacity]
+      properties:
+        name: { type: string, maxLength: 100 }
+        type: { type: string, maxLength: 50 }
+        address: { type: string, maxLength: 150 }
+        city: { type: string, maxLength: 50 }
+        capacity: { type: integer, minimum: 1 }
+        contactPerson: { type: string }
+        techEquipment: { type: string }
+    Venue:
+      type: object
+      required: [id, name, city, capacity]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        type: { type: string }
+        address: { type: string }
+        city: { type: string }
+        capacity: { type: integer }
+        contactPerson: { type: string }
+        techEquipment: { type: string }
+    Team:
+      type: object
+      required: [id, name, type, size, busy]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        type: { type: string, enum: [TECH, LIGHT, SECURITY, STAGE] }
+        size: { type: integer, minimum: 1 }
+        busy: { type: boolean }
+        leadPhone: { type: string }
+    VenuePage:
+      type: object
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/Venue' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer }
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }

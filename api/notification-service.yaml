@@ -1,0 +1,86 @@
+openapi: 3.1.0
+info:
+  title: notification-service
+  version: 1.0.0
+  description: Уведомления менеджерам, координаторам и участникам
+paths:
+  /api/v1/notifications:
+    get:
+      tags: [public]
+      summary: История уведомлений
+      parameters:
+        - in: query
+          name: recipient
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, default: 50, maximum: 200 }
+      responses:
+        '200':
+          description: История
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPage' }
+  /internal/v1/notifications/send:
+    post:
+      tags: [internal]
+      summary: Отправить уведомление (только для внутренних сервисов)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendNotificationRequest' }
+      responses:
+        '202':
+          description: Принято в обработку
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Notification' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+components:
+  responses:
+    BadRequest:
+      description: Некорректный запрос
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    SendNotificationRequest:
+      type: object
+      required: [channel, recipient, template, payload]
+      properties:
+        channel: { type: string, enum: [EMAIL, SMS] }
+        recipient: { type: string }
+        template: { type: string, enum: [EVENT_CREATED, EVENT_CANCELLED, ASSIGNMENT_CREATED, SCHEDULE_APPROVED, SCHEDULE_REJECTED] }
+        payload:
+          type: object
+          additionalProperties: true
+    Notification:
+      type: object
+      required: [id, channel, status, sentAt]
+      properties:
+        id: { type: string, format: uuid }
+        channel: { type: string }
+        recipient: { type: string }
+        status: { type: string, enum: [QUEUED, SENT, FAILED] }
+        sentAt: { type: string, format: date-time }
+    NotificationPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/Notification' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer }
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }

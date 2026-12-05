@@ -1,1 +1,141 @@
-
+openapi: 3.1.0
+info:
+  title: reporting-service
+  version: 1.0.0
+  description: Отчётность по расписанию, загрузке групп и работе технических команд
+paths:
+  /api/v1/reports/schedule:
+    get:
+      tags: [public]
+      summary: Сводный отчёт о расписании выступлений (Отчёт 1)
+      parameters:
+        - in: query
+          name: from
+          required: true
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          required: true
+          schema: { type: string, format: date }
+        - in: query
+          name: city
+          schema: { type: string }
+      responses:
+        '200':
+          description: Отчёт
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScheduleReport' }
+  /api/v1/reports/group-load/{groupId}:
+    get:
+      tags: [public]
+      summary: Анализ загрузки группы (Отчёт 2)
+      parameters:
+        - in: path
+          name: groupId
+          required: true
+          schema: { type: integer }
+        - in: query
+          name: from
+          required: true
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Отчёт
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GroupLoadReport' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/reports/teams-plan:
+    get:
+      tags: [public]
+      summary: План работы технических команд (Отчёт 3)
+      parameters:
+        - in: query
+          name: from
+          required: true
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          required: true
+          schema: { type: string, format: date }
+        - in: query
+          name: teamId
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Отчёт
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeamsPlanReport' }
+components:
+  responses:
+    NotFound:
+      description: Не найдено
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    ScheduleReport:
+      type: object
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              groupName: { type: string }
+              date: { type: string, format: date }
+              startTime: { type: string }
+              endTime: { type: string }
+              eventType: { type: string }
+              venueName: { type: string }
+              city: { type: string }
+              status: { type: string }
+    GroupLoadReport:
+      type: object
+      properties:
+        groupId: { type: integer }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        totalEvents: { type: integer }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              date: { type: string, format: date }
+              time: { type: string }
+              eventType: { type: string }
+              place: { type: string }
+              status: { type: string }
+    TeamsPlanReport:
+      type: object
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              teamName: { type: string }
+              teamType: { type: string }
+              date: { type: string, format: date }
+              time: { type: string }
+              eventTitle: { type: string }
+              venueName: { type: string }
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }

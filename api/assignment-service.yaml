@@ -1,0 +1,109 @@
+openapi: 3.1.0
+info:
+  title: assignment-service
+  version: 1.0.0
+  description: Назначение концертно-постановочных групп на мероприятия
+paths:
+  /api/v1/assignments:
+    post:
+      tags: [public]
+      summary: Назначить команду на мероприятие
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateAssignmentRequest' }
+      responses:
+        '201':
+          description: Назначение создано
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assignment' }
+        '409':
+          description: Команда занята или уже назначена
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/v1/assignments/{id}:
+    delete:
+      tags: [public]
+      summary: Снять назначение
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Снято
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal/v1/teams/{teamId}/availability:
+    get:
+      tags: [internal]
+      summary: Проверить занятость команды на интервал
+      parameters:
+        - in: path
+          name: teamId
+          required: true
+          schema: { type: integer }
+        - in: query
+          name: startAt
+          required: true
+          schema: { type: string, format: date-time }
+        - in: query
+          name: endAt
+          required: true
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Результат проверки
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  teamId: { type: integer }
+                  available: { type: boolean }
+components:
+  responses:
+    NotFound:
+      description: Не найдено
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    CreateAssignmentRequest:
+      type: object
+      required: [eventId, teamId, task]
+      properties:
+        eventId: { type: string, format: uuid }
+        teamId: { type: integer }
+        task: { type: string, maxLength: 200 }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        coordinatorId: { type: integer }
+    Assignment:
+      type: object
+      required: [id, eventId, teamId, task, status]
+      properties:
+        id: { type: string, format: uuid }
+        eventId: { type: string, format: uuid }
+        teamId: { type: integer }
+        task: { type: string }
+        status:
+          type: string
+          enum: [ACTIVE, RELEASED]
+        createdAt: { type: string, format: date-time }
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
