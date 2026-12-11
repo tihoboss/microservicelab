@@ -1,0 +1,53 @@
+{
+  "info": {
+    "name": "Concert Microservices API",
+    "description": "Requests are sent through API Gateway on localhost:8000.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://127.0.0.1:8000"},
+    {"key": "idempotencyKey", "value": "{{$guid}}"}
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {"method": "GET", "url": "{{baseUrl}}/health"}
+    },
+    {
+      "name": "Create artist group",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Idempotency-Key", "value": "{{idempotencyKey}}"}],
+        "body": {"mode": "raw", "raw": "{\"name\":\"Demo Band\",\"genre\":\"Pop\",\"manager_name\":\"Alex\"}"},
+        "url": "{{baseUrl}}/artist/api/v1/groups"
+      }
+    },
+    {
+      "name": "Create venue",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {"mode": "raw", "raw": "{\"name\":\"Demo Hall\",\"address\":\"Seoul\",\"capacity\":1500}"},
+        "url": "{{baseUrl}}/resources/api/v1/venues"
+      }
+    },
+    {
+      "name": "Create technical team",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {"mode": "raw", "raw": "{\"name\":\"Stage Crew\",\"specialization\":\"Lighting\"}"},
+        "url": "{{baseUrl}}/resources/api/v1/teams"
+      }
+    },
+    {
+      "name": "Create concert with Saga",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Idempotency-Key", "value": "{{idempotencyKey}}"}],
+        "body": {"mode": "raw", "raw": "{\"title\":\"Demo Concert\",\"artist_group_id\":1,\"venue_id\":1,\"start_time\":\"2027-04-15T18:00:00+09:00\",\"end_time\":\"2027-04-15T21:00:00+09:00\",\"team_id\":1}"},
+        "url": "{{baseUrl}}/workflow/concerts"
+      }
+    }
+  ]
+}
