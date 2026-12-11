@@ -1,4 +1,4 @@
-import os, json, hashlib, threading, time
+﻿import os, json, hashlib, threading, time
 import requests
 from flask import Flask, request, jsonify, Response
 from pydantic import ValidationError
@@ -158,4 +158,5 @@ def start_workers():
 
 if __name__=="__main__":
     start_workers()
-    app.run(host="127.0.0.1",port=8003,debug=False,use_reloader=False)
+    app.run(host="0.0.0.0",port=8003,debug=False,use_reloader=False)
+

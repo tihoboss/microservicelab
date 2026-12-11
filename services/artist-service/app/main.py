@@ -1,4 +1,4 @@
-
+﻿
 import hashlib, json
 from flask import Flask, request, jsonify, Response
 from sqlalchemy.exc import IntegrityError
@@ -168,7 +168,8 @@ def get_members(group_id):
 
 if __name__ == "__main__":
     app.run(
-        host="127.0.0.1",
+        host="0.0.0.0",
         port=8001,
         debug=False, use_reloader=False
     )
+
